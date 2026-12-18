@@ -70,6 +70,50 @@ async def test_CheckForUpdateHandler_get_pypi_success(mock_client, labserverapp,
     }
 
 
+FAKE_CATALOG = {
+    "A newer version ({version}) of JupyterLab is available.": "Version {version} est disponible.",
+    "Read more…": "En savoir plus…",
+    "Open full post": "Lire l'article",
+}
+
+
+class FakeTranslator:
+    """Fake translator exposing only the gettext keyword that Babel extracts."""
+
+    @classmethod
+    def load(cls, domain):
+        return cls()
+
+    def gettext(self, msgid):
+        return FAKE_CATALOG.get(msgid, msgid)
+
+
+@patch("jupyterlab.handlers.announcements.translator", FakeTranslator)
+@patch("tornado.httpclient.AsyncHTTPClient", new_callable=fake_client_factory)
+async def test_CheckForUpdateHandler_get_translated(mock_client, labserverapp, jp_fetch):
+    mock_client.body = FAKE_JUPYTERLAB_PYPI_JSON
+
+    response = await jp_fetch("lab", "api", "update", method="GET")
+
+    payload = json.loads(response.body)
+    assert payload["notification"]["message"] == "Version 1000.0.0 est disponible."
+    assert payload["notification"]["link"] == [
+        "En savoir plus…",
+        "https://github.com/jupyterlab/jupyterlab/releases/tag/v1000.0.0",
+    ]
+
+
+@patch("jupyterlab.handlers.announcements.translator", FakeTranslator)
+@patch("tornado.httpclient.AsyncHTTPClient", new_callable=fake_client_factory)
+async def test_NewsHandler_get_translated(mock_client, labserverapp, jp_fetch):
+    mock_client.body = FAKE_ATOM_FEED
+
+    response = await jp_fetch("lab", "api", "news", method="GET")
+
+    payload = json.loads(response.body)
+    assert [entry["link"][0] for entry in payload["news"]] == ["Lire l'article"]
+
+
 @patch("tornado.httpclient.AsyncHTTPClient", new_callable=fake_client_factory)
 async def test_CheckForUpdateHandler_get_failure(mock_client, labserverapp, jp_fetch):
     response = await jp_fetch("lab", "api", "update", method="GET")
