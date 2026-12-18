@@ -121,7 +121,9 @@ class CheckForUpdate(CheckForUpdateABC):
             if parse(self.version) < parse(last_version):
                 trans = translator.load("jupyterlab")
                 return (
-                    trans.gettext(f"A newer version ({last_version}) of JupyterLab is available."),
+                    trans.gettext("A newer version ({version}) of JupyterLab is available.").format(
+                        version=last_version
+                    ),
                     (trans.gettext("Read more…"), f"{JUPYTERLAB_RELEASE_URL}{last_version}"),
                 )
             else:
@@ -285,7 +287,7 @@ class NewsHandler(APIHandler):
                         link=None
                         if entry_link is None
                         else (
-                            trans.__("Open full post"),
+                            trans.gettext("Open full post"),
                             entry_link,
                         ),
                         options={
